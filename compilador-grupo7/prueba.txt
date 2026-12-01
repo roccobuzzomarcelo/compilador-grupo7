@@ -27,6 +27,7 @@ PROGRAM.SECTION
     write "ewr"
     write 99.999
     write total
+    write 25
 
     //* Decisiones: condicion simple, con AND y con OR *//
     IF (a1 <= 30)
@@ -41,6 +42,10 @@ PROGRAM.SECTION
 
     IF ((cont == 0) OR (b1 > 32767))
         cont ::= 1
+    ENDIF
+
+    IF (cont != 5)
+        write cont
     ENDIF
 
     //* Ciclo *//

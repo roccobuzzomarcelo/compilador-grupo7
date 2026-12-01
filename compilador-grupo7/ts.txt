@@ -16,12 +16,14 @@ _HOLA_MUNDO        CTE_STR   STRING  HOLA MUNDO        10
 _hola_mundo,_123!  CTE_STR   STRING  hola mundo, 123!  16
 _ewr               CTE_STR   STRING  ewr               3
 _99.999            CTE_F     FLOAT   99.999            -
+_25                CTE_E     INT     25                -
 _30                CTE_E     INT     30                -
 _1                 CTE_E     INT     1                 -
 _10                CTE_E     INT     10                -
 _100               CTE_E     INT     100               -
 _en_rango          CTE_STR   STRING  en rango          8
 _32767             CTE_E     INT     32767             -
+_5                 CTE_E     INT     5                 -
 _27                CTE_E     INT     27                -
 _500               CTE_E     INT     500               -
 _305               CTE_E     INT     305               -
