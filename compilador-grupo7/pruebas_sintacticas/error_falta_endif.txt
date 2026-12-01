@@ -1,4 +1,7 @@
 //* IF sin ENDIF: llega al fin de archivo *//
+DECLARE.SECTION
+    [a] := [INT]
+ENDDECLARE.SECTION
 PROGRAM.SECTION
     IF (a < 1)
         a ::= 2

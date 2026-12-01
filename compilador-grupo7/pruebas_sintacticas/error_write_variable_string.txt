@@ -1,0 +1,9 @@
+//* WRITE de una variable solo admite variables numericas *//
+DECLARE.SECTION
+    [precio, cantidad, nombre] := [FLOAT, INT, STRING]
+ENDDECLARE.SECTION
+PROGRAM.SECTION
+    //* Correcta: INT -> FLOAT se permite *//
+    precio ::= cantidad * 2
+    write nombre
+ENDPROGRAM.SECTION

@@ -1,0 +1,9 @@
+//* Asignar un numero a una variable STRING *//
+DECLARE.SECTION
+    [precio, cantidad, nombre] := [FLOAT, INT, STRING]
+ENDDECLARE.SECTION
+PROGRAM.SECTION
+    //* Correcta: INT -> FLOAT se permite *//
+    precio ::= cantidad * 2
+    nombre ::= 5
+ENDPROGRAM.SECTION

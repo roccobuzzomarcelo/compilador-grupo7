@@ -1,0 +1,4 @@
+NOMBRE  TOKEN     TIPO    VALOR  LONG
+a       ID        INT     -      -
+_1      CTE_E     INT     1      -
+_2      CTE_E     INT     2      -

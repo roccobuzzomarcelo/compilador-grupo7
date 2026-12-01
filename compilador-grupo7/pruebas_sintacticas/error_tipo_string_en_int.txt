@@ -1,0 +1,9 @@
+//* Asignar una constante string a una variable INT *//
+DECLARE.SECTION
+    [precio, cantidad, nombre] := [FLOAT, INT, STRING]
+ENDDECLARE.SECTION
+PROGRAM.SECTION
+    //* Correcta: INT -> FLOAT se permite *//
+    precio ::= cantidad * 2
+    cantidad ::= "diez"
+ENDPROGRAM.SECTION

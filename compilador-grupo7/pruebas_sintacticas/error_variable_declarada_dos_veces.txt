@@ -1,0 +1,8 @@
+//* Una variable no puede declararse dos veces *//
+DECLARE.SECTION
+    [precio, cantidad] := [FLOAT, INT]
+    [cantidad] := [STRING]
+ENDDECLARE.SECTION
+PROGRAM.SECTION
+    precio ::= 1
+ENDPROGRAM.SECTION

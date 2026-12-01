@@ -317,13 +317,71 @@ public class Sintactico extends java_cup.runtime.lr_parser {
     /* ---------------------- Acciones semánticas ---------------------- */
 
     /* Regla 6: guarda el tipo de cada variable en la tabla de símbolos. */
-    void declarar(int linea, Declaracion d) {
+    void declarar(int linea, Declaracion d) throws ErrorSintactico {
         StringBuilder sb = new StringBuilder("Tipos asignados: ");
         for (int i = 0; i < d.ids.size(); i++) {
+            if (!tabla.tipoDe(d.ids.get(i)).equals(TablaSimbolos.VACIO)) {
+                errorSemantico(linea, "la variable '" + d.ids.get(i) + "' ya fue declarada");
+            }
             tabla.asignarTipo(d.ids.get(i), d.tipos.get(i));
             sb.append(i > 0 ? ", " : "").append(d.ids.get(i)).append(" -> ").append(d.tipos.get(i));
         }
         resultado(linea, sb.toString());
+    }
+
+    /* ------------------------ Control de tipos ----------------------- */
+
+    /* Reglas 20, 21, 23 y 45: la variable tiene que estar declarada. Devuelve su tipo. */
+    String tipoDeVariable(int linea, String id) throws ErrorSintactico {
+        String tipo = tabla.tipoDe(id);
+        if (tipo.equals(TablaSimbolos.VACIO)) {
+            errorSemantico(linea, "la variable '" + id + "' no fue declarada");
+        }
+        return tipo;
+    }
+
+    /* Regla 45: una variable STRING no puede formar parte de una expresión aritmética. */
+    String tipoDeFactor(int linea, String id) throws ErrorSintactico {
+        String tipo = tipoDeVariable(linea, id);
+        if (tipo.equals("STRING")) {
+            errorSemantico(linea, "la variable '" + id + "' es STRING y no puede usarse en una expresión aritmética");
+        }
+        return tipo;
+    }
+
+    /* Reglas 39 a 43: INT con INT da INT; si hay un FLOAT, el resultado es FLOAT. */
+    static String combinar(String t1, String t2) {
+        return (t1.equals("FLOAT") || t2.equals("FLOAT")) ? "FLOAT" : "INT";
+    }
+
+    /* Regla 20: variable numérica que recibe una expresión.
+       Se permite INT -> FLOAT y se rechaza FLOAT -> INT, porque se perderían los decimales. */
+    void asignarExpresion(int linea, String id, String tipoExpresion) throws ErrorSintactico {
+        String tipo = tipoDeVariable(linea, id);
+        if (tipo.equals("STRING")) {
+            errorSemantico(linea, "tipos incompatibles: la variable '" + id
+                    + "' es STRING y no puede recibir una expresión numérica");
+        }
+        if (tipo.equals("INT") && tipoExpresion.equals("FLOAT")) {
+            errorSemantico(linea, "tipos incompatibles: la variable '" + id
+                    + "' es INT y no puede recibir un valor FLOAT");
+        }
+    }
+
+    /* Regla 21: solo una variable STRING puede recibir una constante string. */
+    void asignarString(int linea, String id) throws ErrorSintactico {
+        String tipo = tipoDeVariable(linea, id);
+        if (!tipo.equals("STRING")) {
+            errorSemantico(linea, "tipos incompatibles: la variable '" + id + "' es " + tipo
+                    + " y no puede recibir una constante string");
+        }
+    }
+
+    /* Regla 23: WRITE de una variable solo admite variables numéricas. */
+    void escribirVariable(int linea, String id) throws ErrorSintactico {
+        if (tipoDeVariable(linea, id).equals("STRING")) {
+            errorSemantico(linea, "WRITE de una variable solo admite variables numéricas ('" + id + "' es STRING)");
+        }
     }
 
     /* Regla 49: valida el porcentaje y muestra cada precio con el descuento aplicado. */
@@ -679,7 +737,11 @@ class CUP$Sintactico$actions {
 		int idleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int idright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
 		String id = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(20, idleft, "<asignacion> ::= ID OP_ASIGNACION <expresion>"); 
+		int eleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
+		int eright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
+		String e = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(20, idleft, "<asignacion> ::= ID OP_ASIGNACION <expresion>");
+           parser.asignarExpresion(idleft, id, e); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("asignacion",9, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -691,7 +753,8 @@ class CUP$Sintactico$actions {
 		int idleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int idright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
 		String id = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(21, idleft, "<asignacion> ::= ID OP_ASIGNACION CTE_STR"); 
+		 parser.regla(21, idleft, "<asignacion> ::= ID OP_ASIGNACION CTE_STR");
+           parser.asignarString(idleft, id); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("asignacion",9, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -715,7 +778,11 @@ class CUP$Sintactico$actions {
 		int wleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)).left;
 		int wright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)).right;
 		String w = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)).value;
-		 parser.regla(23, wleft, "<salida> ::= WRITE ID"); 
+		int idleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
+		int idright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
+		String id = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(23, wleft, "<salida> ::= WRITE ID");
+           parser.escribirVariable(wleft, id); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("salida",10, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -822,7 +889,7 @@ class CUP$Sintactico$actions {
               Object RESULT =null;
 		int eleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int eright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
-		Object e = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
+		String e = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
 		 parser.regla(32, eleft, "<comparacion> ::= <expresion> <comparador> <expresion>"); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("comparacion",14, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
@@ -903,11 +970,15 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 39: // expresion ::= expresion OP_SUMA termino 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int eleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int eright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
-		Object e = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(39, eleft, "<expresion> ::= <expresion> OP_SUMA <termino>"); 
+		String e = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
+		int tleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
+		int tright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
+		String t = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(39, eleft, "<expresion> ::= <expresion> OP_SUMA <termino>");
+           RESULT = Sintactico.combinar(e, t); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("expresion",16, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -915,11 +986,15 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 40: // expresion ::= expresion OP_RESTA termino 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int eleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int eright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
-		Object e = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(40, eleft, "<expresion> ::= <expresion> OP_RESTA <termino>"); 
+		String e = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
+		int tleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
+		int tright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
+		String t = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(40, eleft, "<expresion> ::= <expresion> OP_RESTA <termino>");
+           RESULT = Sintactico.combinar(e, t); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("expresion",16, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -927,11 +1002,11 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 41: // expresion ::= termino 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int tleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
 		int tright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
-		Object t = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
-		 parser.regla(41, tleft, "<expresion> ::= <termino>"); 
+		String t = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(41, tleft, "<expresion> ::= <termino>"); RESULT = t; 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("expresion",16, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -939,11 +1014,15 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 42: // termino ::= termino OP_MULT factor 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int tleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int tright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
-		Object t = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(42, tleft, "<termino> ::= <termino> OP_MULT <factor>"); 
+		String t = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
+		int fleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
+		int fright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
+		String f = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(42, tleft, "<termino> ::= <termino> OP_MULT <factor>");
+           RESULT = Sintactico.combinar(t, f); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("termino",17, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -951,11 +1030,15 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 43: // termino ::= termino OP_DIV factor 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int tleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int tright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
-		Object t = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(43, tleft, "<termino> ::= <termino> OP_DIV <factor>"); 
+		String t = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
+		int fleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
+		int fright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
+		String f = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(43, tleft, "<termino> ::= <termino> OP_DIV <factor>");
+           RESULT = Sintactico.combinar(t, f); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("termino",17, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -963,11 +1046,11 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 44: // termino ::= factor 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int fleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
 		int fright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
-		Object f = (Object)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
-		 parser.regla(44, fleft, "<termino> ::= <factor>"); 
+		String f = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
+		 parser.regla(44, fleft, "<termino> ::= <factor>"); RESULT = f; 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("termino",17, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -975,11 +1058,12 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 45: // factor ::= ID 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int xleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
 		int xright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
 		String x = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
-		 parser.regla(45, xleft, "<factor> ::= ID"); 
+		 parser.regla(45, xleft, "<factor> ::= ID");
+           RESULT = parser.tipoDeFactor(xleft, x); 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("factor",18, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -987,11 +1071,11 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 46: // factor ::= CTE_E 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int xleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
 		int xright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
 		String x = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
-		 parser.regla(46, xleft, "<factor> ::= CTE_E"); 
+		 parser.regla(46, xleft, "<factor> ::= CTE_E"); RESULT = "INT"; 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("factor",18, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -999,11 +1083,11 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 47: // factor ::= CTE_F 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int xleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).left;
 		int xright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()).right;
 		String x = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.peek()).value;
-		 parser.regla(47, xleft, "<factor> ::= CTE_F"); 
+		 parser.regla(47, xleft, "<factor> ::= CTE_F"); RESULT = "FLOAT"; 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("factor",18, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;
@@ -1011,11 +1095,14 @@ class CUP$Sintactico$actions {
           /*. . . . . . . . . . . . . . . . . . . .*/
           case 48: // factor ::= PAREN_IZQ expresion PAREN_DER 
             {
-              Object RESULT =null;
+              String RESULT =null;
 		int xleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).left;
 		int xright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).right;
 		String x = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)).value;
-		 parser.regla(48, xleft, "<factor> ::= PAREN_IZQ <expresion> PAREN_DER"); 
+		int eleft = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)).left;
+		int eright = ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)).right;
+		String e = (String)((java_cup.runtime.Symbol) CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-1)).value;
+		 parser.regla(48, xleft, "<factor> ::= PAREN_IZQ <expresion> PAREN_DER"); RESULT = e; 
               CUP$Sintactico$result = parser.getSymbolFactory().newSymbol("factor",18, ((java_cup.runtime.Symbol)CUP$Sintactico$stack.elementAt(CUP$Sintactico$top-2)), ((java_cup.runtime.Symbol)CUP$Sintactico$stack.peek()), RESULT);
             }
           return CUP$Sintactico$result;

@@ -50,13 +50,71 @@ parser code {:
     /* ---------------------- Acciones semánticas ---------------------- */
 
     /* Regla 6: guarda el tipo de cada variable en la tabla de símbolos. */
-    void declarar(int linea, Declaracion d) {
+    void declarar(int linea, Declaracion d) throws ErrorSintactico {
         StringBuilder sb = new StringBuilder("Tipos asignados: ");
         for (int i = 0; i < d.ids.size(); i++) {
+            if (!tabla.tipoDe(d.ids.get(i)).equals(TablaSimbolos.VACIO)) {
+                errorSemantico(linea, "la variable '" + d.ids.get(i) + "' ya fue declarada");
+            }
             tabla.asignarTipo(d.ids.get(i), d.tipos.get(i));
             sb.append(i > 0 ? ", " : "").append(d.ids.get(i)).append(" -> ").append(d.tipos.get(i));
         }
         resultado(linea, sb.toString());
+    }
+
+    /* ------------------------ Control de tipos ----------------------- */
+
+    /* Reglas 20, 21, 23 y 45: la variable tiene que estar declarada. Devuelve su tipo. */
+    String tipoDeVariable(int linea, String id) throws ErrorSintactico {
+        String tipo = tabla.tipoDe(id);
+        if (tipo.equals(TablaSimbolos.VACIO)) {
+            errorSemantico(linea, "la variable '" + id + "' no fue declarada");
+        }
+        return tipo;
+    }
+
+    /* Regla 45: una variable STRING no puede formar parte de una expresión aritmética. */
+    String tipoDeFactor(int linea, String id) throws ErrorSintactico {
+        String tipo = tipoDeVariable(linea, id);
+        if (tipo.equals("STRING")) {
+            errorSemantico(linea, "la variable '" + id + "' es STRING y no puede usarse en una expresión aritmética");
+        }
+        return tipo;
+    }
+
+    /* Reglas 39 a 43: INT con INT da INT; si hay un FLOAT, el resultado es FLOAT. */
+    static String combinar(String t1, String t2) {
+        return (t1.equals("FLOAT") || t2.equals("FLOAT")) ? "FLOAT" : "INT";
+    }
+
+    /* Regla 20: variable numérica que recibe una expresión.
+       Se permite INT -> FLOAT y se rechaza FLOAT -> INT, porque se perderían los decimales. */
+    void asignarExpresion(int linea, String id, String tipoExpresion) throws ErrorSintactico {
+        String tipo = tipoDeVariable(linea, id);
+        if (tipo.equals("STRING")) {
+            errorSemantico(linea, "tipos incompatibles: la variable '" + id
+                    + "' es STRING y no puede recibir una expresión numérica");
+        }
+        if (tipo.equals("INT") && tipoExpresion.equals("FLOAT")) {
+            errorSemantico(linea, "tipos incompatibles: la variable '" + id
+                    + "' es INT y no puede recibir un valor FLOAT");
+        }
+    }
+
+    /* Regla 21: solo una variable STRING puede recibir una constante string. */
+    void asignarString(int linea, String id) throws ErrorSintactico {
+        String tipo = tipoDeVariable(linea, id);
+        if (!tipo.equals("STRING")) {
+            errorSemantico(linea, "tipos incompatibles: la variable '" + id + "' es " + tipo
+                    + " y no puede recibir una constante string");
+        }
+    }
+
+    /* Regla 23: WRITE de una variable solo admite variables numéricas. */
+    void escribirVariable(int linea, String id) throws ErrorSintactico {
+        if (tipoDeVariable(linea, id).equals("STRING")) {
+            errorSemantico(linea, "WRITE de una variable solo admite variables numéricas ('" + id + "' es STRING)");
+        }
     }
 
     /* Regla 49: valida el porcentaje y muestra cada precio con el descuento aplicado. */
@@ -144,7 +202,8 @@ non terminal programa, seccion_declaracion, lista_declaraciones, declaracion;
 non terminal Sintactico.Declaracion asignacion_tipos;
 non terminal String tipo;
 non terminal seccion_programa, bloque, sentencia, asignacion, salida, seleccion, iteracion;
-non terminal condicion, comparacion, comparador, expresion, termino, factor;
+non terminal condicion, comparacion, comparador;
+non terminal String expresion, termino, factor;
 non terminal aplicar_descuento;
 non terminal String porcentaje, precio;
 non terminal ArrayList<String> lista_precios;
@@ -224,16 +283,19 @@ sentencia ::= asignacion:s
 
 /* ---- Asignación y salida ---- */
 
-asignacion ::= ID:id OP_ASIGNACION expresion
-        {: parser.regla(20, idleft, "<asignacion> ::= ID OP_ASIGNACION <expresion>"); :}
+asignacion ::= ID:id OP_ASIGNACION expresion:e
+        {: parser.regla(20, idleft, "<asignacion> ::= ID OP_ASIGNACION <expresion>");
+           parser.asignarExpresion(idleft, id, e); :}
     | ID:id OP_ASIGNACION CTE_STR
-        {: parser.regla(21, idleft, "<asignacion> ::= ID OP_ASIGNACION CTE_STR"); :}
+        {: parser.regla(21, idleft, "<asignacion> ::= ID OP_ASIGNACION CTE_STR");
+           parser.asignarString(idleft, id); :}
     ;
 
 salida ::= WRITE:w CTE_STR
         {: parser.regla(22, wleft, "<salida> ::= WRITE CTE_STR"); :}
-    | WRITE:w ID
-        {: parser.regla(23, wleft, "<salida> ::= WRITE ID"); :}
+    | WRITE:w ID:id
+        {: parser.regla(23, wleft, "<salida> ::= WRITE ID");
+           parser.escribirVariable(wleft, id); :}
     | WRITE:w CTE_E
         {: parser.regla(24, wleft, "<salida> ::= WRITE CTE_E"); :}
     | WRITE:w CTE_F
@@ -282,30 +344,35 @@ comparador ::= OP_MENOR:o
 
 /* ---- Expresiones aritméticas ---- */
 
-expresion ::= expresion:e OP_SUMA termino
-        {: parser.regla(39, eleft, "<expresion> ::= <expresion> OP_SUMA <termino>"); :}
-    | expresion:e OP_RESTA termino
-        {: parser.regla(40, eleft, "<expresion> ::= <expresion> OP_RESTA <termino>"); :}
+expresion ::= expresion:e OP_SUMA termino:t
+        {: parser.regla(39, eleft, "<expresion> ::= <expresion> OP_SUMA <termino>");
+           RESULT = Sintactico.combinar(e, t); :}
+    | expresion:e OP_RESTA termino:t
+        {: parser.regla(40, eleft, "<expresion> ::= <expresion> OP_RESTA <termino>");
+           RESULT = Sintactico.combinar(e, t); :}
     | termino:t
-        {: parser.regla(41, tleft, "<expresion> ::= <termino>"); :}
+        {: parser.regla(41, tleft, "<expresion> ::= <termino>"); RESULT = t; :}
     ;
 
-termino ::= termino:t OP_MULT factor
-        {: parser.regla(42, tleft, "<termino> ::= <termino> OP_MULT <factor>"); :}
-    | termino:t OP_DIV factor
-        {: parser.regla(43, tleft, "<termino> ::= <termino> OP_DIV <factor>"); :}
+termino ::= termino:t OP_MULT factor:f
+        {: parser.regla(42, tleft, "<termino> ::= <termino> OP_MULT <factor>");
+           RESULT = Sintactico.combinar(t, f); :}
+    | termino:t OP_DIV factor:f
+        {: parser.regla(43, tleft, "<termino> ::= <termino> OP_DIV <factor>");
+           RESULT = Sintactico.combinar(t, f); :}
     | factor:f
-        {: parser.regla(44, fleft, "<termino> ::= <factor>"); :}
+        {: parser.regla(44, fleft, "<termino> ::= <factor>"); RESULT = f; :}
     ;
 
 factor ::= ID:x
-        {: parser.regla(45, xleft, "<factor> ::= ID"); :}
+        {: parser.regla(45, xleft, "<factor> ::= ID");
+           RESULT = parser.tipoDeFactor(xleft, x); :}
     | CTE_E:x
-        {: parser.regla(46, xleft, "<factor> ::= CTE_E"); :}
+        {: parser.regla(46, xleft, "<factor> ::= CTE_E"); RESULT = "INT"; :}
     | CTE_F:x
-        {: parser.regla(47, xleft, "<factor> ::= CTE_F"); :}
-    | PAREN_IZQ:x expresion PAREN_DER
-        {: parser.regla(48, xleft, "<factor> ::= PAREN_IZQ <expresion> PAREN_DER"); :}
+        {: parser.regla(47, xleft, "<factor> ::= CTE_F"); RESULT = "FLOAT"; :}
+    | PAREN_IZQ:x expresion:e PAREN_DER
+        {: parser.regla(48, xleft, "<factor> ::= PAREN_IZQ <expresion> PAREN_DER"); RESULT = e; :}
     ;
 
 /* ---- Tema especial: APLICARDESCUENTO ---- */

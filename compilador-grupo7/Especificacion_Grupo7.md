@@ -333,12 +333,15 @@ Reglas aplicadas: 49 50 52 52 52 53 54 54 55 54
 
 ## 2.5 Controles para las acciones semánticas
 
-La GLC no puede expresar estos controles; se resuelven en las acciones de CUP:
+Estos controles se resuelven en las acciones de CUP; cada violación es un error semántico que se informa con su línea y corta la compilación:
 
 - **Tipo de cada variable en la tabla de símbolos (columna TIPO).** Por la recursión al centro, la regla 7
   empareja el primer `ID` con el último `<tipo>`. Para asignar cada tipo a su variable en orden, las acciones
   juntan los `ID` y los `<tipo>` en dos listas y al reducir la regla 6 se recorren juntas.
 - El `<porcentaje>` de APLICARDESCUENTO debe estar entre 0 y 100.
+- **Variables declaradas.** Toda variable usada en una asignación, una expresión o un `WRITE` debe estar declarada (reglas 20, 21, 23 y 45), y una variable no puede declararse dos veces (regla 6).
+- **Compatibilidad de tipos en las asignaciones.** Las expresiones llevan su tipo (reglas 39 a 48): INT con INT da INT, y con un FLOAT el resultado es FLOAT. Una variable STRING solo recibe una constante string (regla 21) y no puede formar parte de una expresión (regla 45). Una variable numérica recibe una expresión numérica (regla 20); se permite INT → FLOAT y se rechaza FLOAT → INT, porque se perderían los decimales.
+- **WRITE de una variable** solo admite variables numéricas (regla 23), como indica la consigna.
 
 ## 2.6 Correcciones de la cátedra aplicadas
 

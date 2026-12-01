@@ -61,6 +61,12 @@ public class TablaSimbolos {
         return "STRING";
     }
 
+    /** Tipo de un identificador: INT, FLOAT, STRING, o VACIO si no fue declarado. */
+    public String tipoDe(String nombre) {
+        Simbolo s = simbolos.get(nombre);
+        return (s == null) ? VACIO : s.tipo;
+    }
+
     /** Guarda el tipo declarado de un identificador (lo llama el analizador sintáctico). */
     public void asignarTipo(String nombre, String tipo) {
         Simbolo s = simbolos.get(nombre);

@@ -1,0 +1,2 @@
+NOMBRE            TOKEN     TIPO    VALOR            LONG
+_antes_del_error  CTE_STR   STRING  antes del error  15

@@ -183,7 +183,8 @@ La gramática completa (55 reglas, notación BNF) está en `GLC.md` y en `Especi
 
 - **Salida:** cada regla reconocida se muestra con su número, en el orden en que el parser la reduce (de abajo hacia arriba), y con la línea del código.
 - **Declaraciones:** `[a, b, c] := [INT, FLOAT, STRING]`. La gramática obliga a que haya tantos tipos como variables; el tipo de cada una se guarda en la tabla de símbolos.
-- **WRITE:** solo admite una constante o una variable.
+- **WRITE:** solo admite una constante o una variable numérica.
+- **Control de tipos:** toda variable usada tiene que estar declarada, y no se puede declarar dos veces. Una variable STRING solo recibe una constante string y no participa de expresiones. Una variable numérica recibe expresiones numéricas: se permite asignar un INT a un FLOAT, pero no un FLOAT a un INT. Cada violación es un **error semántico** y corta la compilación.
 - **Errores:** el primer error corta la compilación. Si es léxico, no se hace el análisis sintáctico.
 
 Ejemplo de salida:
@@ -231,6 +232,13 @@ Precio 4: 10 - 10*27/100 = 7.3
 | `pruebas_sintacticas/error_falta_endif.txt` | IF sin ENDIF |
 | `pruebas_sintacticas/error_token_sin_uso.txt` | `THEN`, token del léxico que no está en la gramática |
 | `pruebas_sintacticas/error_falta_program_section.txt` | Sentencias fuera de `PROGRAM.SECTION` |
+| `pruebas_sintacticas/error_tipo_string_en_int.txt` | Constante string asignada a una variable INT |
+| `pruebas_sintacticas/error_tipo_numero_en_string.txt` | Número asignado a una variable STRING |
+| `pruebas_sintacticas/error_tipo_float_en_int.txt` | Valor FLOAT asignado a una variable INT |
+| `pruebas_sintacticas/error_tipo_string_en_expresion.txt` | Variable STRING dentro de una expresión |
+| `pruebas_sintacticas/error_write_variable_string.txt` | `write` de una variable STRING |
+| `pruebas_sintacticas/error_variable_no_declarada.txt` | Variable usada sin declarar |
+| `pruebas_sintacticas/error_variable_declarada_dos_veces.txt` | Variable declarada dos veces |
 
 ## Compilar desde el código fuente
 

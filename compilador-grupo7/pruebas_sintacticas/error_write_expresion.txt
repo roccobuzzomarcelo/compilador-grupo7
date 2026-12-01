@@ -1,4 +1,7 @@
 //* WRITE solo acepta constantes y variables *//
+DECLARE.SECTION
+    [total] := [FLOAT]
+ENDDECLARE.SECTION
 PROGRAM.SECTION
     write total
     write total + 1
