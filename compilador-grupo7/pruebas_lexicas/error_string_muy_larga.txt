@@ -1,0 +1,5 @@
+PROGRAM.SECTION
+    write "antes del error"
+    c ::= "esta constante string supera el limite permitido"
+    write x
+ENDPROGRAM.SECTION

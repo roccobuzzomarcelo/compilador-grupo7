@@ -1,0 +1,5 @@
+PROGRAM.SECTION
+    write "antes del error"
+    //* nunca se cierra
+    write x
+ENDPROGRAM.SECTION

@@ -1,4 +1,4 @@
-//* Porcentaje mayor a 100: error semantico, el analisis continua *//
+//* Porcentaje mayor a 100: error semantico, corta la compilacion *//
 PROGRAM.SECTION
     APLICARDESCUENTO(150, [500, 305])
     APLICARDESCUENTO(27, [500])

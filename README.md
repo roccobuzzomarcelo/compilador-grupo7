@@ -37,6 +37,7 @@ java -jar Compilador.jar prueba.txt
 | [`src/compilador`](compilador-grupo7/src/compilador) | Código fuente |
 | [`Compilador.jar`](compilador-grupo7/Compilador.jar) | JAR ejecutable |
 | [`prueba_errores.txt`](compilador-grupo7/prueba_errores.txt) | Casos de error léxico |
+| [`pruebas_lexicas`](compilador-grupo7/pruebas_lexicas) | Un archivo por cada error léxico |
 | [`pruebas_sintacticas`](compilador-grupo7/pruebas_sintacticas) | Casos de error sintáctico y semántico |
 | [`GLC.md`](compilador-grupo7/GLC.md) | Gramática libre de contexto (55 reglas) |
 | [`Especificacion_Grupo7.pdf`](compilador-grupo7/Especificacion_Grupo7.pdf) | Especificación del lenguaje |
@@ -58,8 +59,10 @@ Precio 4: 10 - 10*27/100 = 7.3
 
 ## Manejo de errores
 
+La compilación se corta en el primer error, que se informa con su línea.
+
 | Error | Comportamiento |
 | --- | --- |
-| Léxico | Se informan todos y no se realiza el análisis sintáctico |
-| Sintáctico (por ejemplo, lista vacía) | Se informa el primero y se corta el análisis |
-| Semántico (porcentaje fuera de 0 a 100) | Se informa y el análisis continúa |
+| Léxico | Se corta y no se realiza el análisis sintáctico |
+| Sintáctico (por ejemplo, lista vacía) | Se corta el análisis |
+| Semántico (porcentaje fuera de 0 a 100) | Se corta el análisis |

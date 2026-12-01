@@ -24,11 +24,10 @@ public class Analizador {
         public boolean sintacticoEjecutado = false;
         public final List<Mensaje> mensajes = new ArrayList<Mensaje>();
         public int cantidadReglas;
-        public int erroresSemanticos;
         public ErrorSintactico errorSintactico;
 
         public boolean sintacticoCorrecto() {
-            return sintacticoEjecutado && errorSintactico == null && erroresSemanticos == 0;
+            return sintacticoEjecutado && errorSintactico == null;
         }
 
         /** Texto aclaratorio con los tokens reconocidos y los errores léxicos. */
@@ -41,8 +40,7 @@ public class Analizador {
                     sb.append(String.format("Línea %-4d %-20s %s%n", t.linea, t.nombre, t.lexema));
                 }
             }
-            sb.append(String.format("%nAnálisis léxico finalizado: %d tokens reconocidos, %d errores.%n",
-                    cantidadTokens, cantidadErrores));
+            sb.append(String.format("%n%s%n", resumenLexico()));
             return sb.toString();
         }
 
@@ -56,25 +54,31 @@ public class Analizador {
             return sb.toString();
         }
 
+        public String resumenLexico() {
+            return cantidadErrores > 0
+                    ? "Análisis léxico interrumpido en el primer error (" + cantidadTokens + " tokens reconocidos)."
+                    : "Análisis léxico finalizado: " + cantidadTokens + " tokens reconocidos, 0 errores.";
+        }
+
         public String resumenSintactico() {
             if (!sintacticoEjecutado) {
-                return "No se realizó el análisis sintáctico: hay " + cantidadErrores + " errores léxicos.";
+                return "Compilación interrumpida por un error léxico: no se realizó el análisis sintáctico.";
             }
             if (errorSintactico != null) {
                 return "Análisis sintáctico interrumpido en la línea " + errorSintactico.linea
                         + " (" + cantidadReglas + " reglas reconocidas hasta el error).";
-            }
-            if (erroresSemanticos > 0) {
-                return "Análisis sintáctico finalizado: " + cantidadReglas + " reglas reconocidas, "
-                        + erroresSemanticos + " errores semánticos.";
             }
             return "Análisis sintáctico finalizado: programa correcto (" + cantidadReglas
                     + " reglas reconocidas).";
         }
     }
 
-    /** Análisis léxico (lo usa también el editor para colorear el código). */
+    /** Análisis léxico de todo el texto: lo usa el editor para colorear el código. */
     public static Resultado analizar(String codigo) throws IOException {
+        return analizar(codigo, false);
+    }
+
+    private static Resultado analizar(String codigo, boolean cortarEnError) throws IOException {
         Lexico lexico = new Lexico(new StringReader(codigo));
         Resultado resultado = new Resultado();
         Token token = lexico.siguienteToken();
@@ -82,6 +86,9 @@ public class Analizador {
             resultado.elementos.add(token);
             if (token.esError) {
                 resultado.cantidadErrores++;
+                if (cortarEnError) {
+                    break;
+                }
             } else {
                 resultado.cantidadTokens++;
             }
@@ -92,9 +99,9 @@ public class Analizador {
         return resultado;
     }
 
-    /** Compilación: análisis léxico y, si no hubo errores léxicos, análisis sintáctico. */
+    /** Compilación: análisis léxico y sintáctico. Se corta en el primer error, de cualquier tipo. */
     public static Resultado compilar(String codigo) throws IOException {
-        Resultado resultado = analizar(codigo);
+        Resultado resultado = analizar(codigo, true);
         if (resultado.cantidadErrores > 0) {
             return resultado;
         }
@@ -111,7 +118,6 @@ public class Analizador {
         }
         resultado.mensajes.addAll(parser.mensajes);
         resultado.cantidadReglas = parser.cantidadReglas;
-        resultado.erroresSemanticos = parser.erroresSemanticos;
         return resultado;
     }
 }

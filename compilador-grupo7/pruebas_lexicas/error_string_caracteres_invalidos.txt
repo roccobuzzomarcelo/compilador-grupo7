@@ -1,0 +1,5 @@
+PROGRAM.SECTION
+    write "antes del error"
+    g ::= "contiene @ y % no validos"
+    write x
+ENDPROGRAM.SECTION

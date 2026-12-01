@@ -1,0 +1,5 @@
+PROGRAM.SECTION
+    write "antes del error"
+    a ::= 40000
+    write x
+ENDPROGRAM.SECTION

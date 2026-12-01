@@ -588,9 +588,7 @@ public class Ventana extends JFrame {
                     agregar(documento, t.lexema + "\n", estiloNormal);
                 }
             }
-            agregar(documento, String.format("%nAnálisis léxico finalizado: %d tokens reconocidos, ",
-                    resultado.cantidadTokens), estiloResumen);
-            agregar(documento, resultado.cantidadErrores + " errores.\n",
+            agregar(documento, "\n" + resultado.resumenLexico() + "\n",
                     resultado.cantidadErrores > 0 ? estiloErrorSalida : estiloResumen);
         } catch (BadLocationException e) {
             salida.setText(resultado.comoTexto());

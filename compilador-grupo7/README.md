@@ -13,9 +13,8 @@ Trabajo Práctico Integrador de **Teoría de la Computación I** – Universidad
 - Permite escribir código en un editor o cargarlo desde un archivo y modificarlo.
 - Colorea el código mientras se escribe: palabras reservadas, constantes, comentarios y errores léxicos.
 - Al compilar, ejecuta el análisis léxico y muestra cada token reconocido con su línea y su lexema.
-- Informa los errores léxicos con su número de línea, resaltados en rojo.
+- Cualquier error (léxico, sintáctico o semántico) corta la compilación: se informa solo el primero, con su línea y en rojo.
 - Si no hay errores léxicos, ejecuta el análisis sintáctico y muestra cada regla reconocida con su número y su línea.
-- El primer error sintáctico corta la compilación y se informa con su línea.
 - Para APLICARDESCUENTO valida el porcentaje (0 a 100) y muestra cada precio con el descuento aplicado.
 - Arma la tabla de símbolos con identificadores y constantes, con el tipo de cada uno; la muestra en pantalla y la guarda en `ts.txt`.
 - Los blancos y los comentarios se reconocen pero no generan salida.
@@ -59,7 +58,8 @@ java -jar Compilador.jar prueba.txt
 | `src/compilador/Main.java` | Punto de entrada |
 | `src/compilador/recursos/` | Ícono de la aplicación en varios tamaños |
 | `prueba.txt` | Pruebas generales, incluye el tema APLICARDESCUENTO |
-| `prueba_errores.txt` | Casos de error léxico |
+| `prueba_errores.txt` | Todos los casos de error léxico juntos (al compilar se informa el primero) |
+| `pruebas_lexicas/` | Un archivo por caso de error léxico |
 | `pruebas_sintacticas/` | Un archivo por caso de error sintáctico o semántico (la compilación corta en el primer error) |
 | `ts.txt` | Tabla de símbolos generada al compilar `prueba.txt` |
 | `GLC.md`, `Especificacion_Grupo7.md` / `.pdf` | Gramática y especificación completa del lenguaje |
@@ -150,7 +150,7 @@ En `Lexico.flex` se implementan con dos estados léxicos exclusivos, `COMENTARIO
 | Comentario anidado en más de un nivel | tres `//*` abiertos a la vez |
 | Comentario sin cerrar | `//*` sin su `*//` antes del fin del archivo |
 
-Una constante con error no se registra en la tabla de símbolos. Todos los casos están en `prueba_errores.txt`.
+Una constante con error no se registra en la tabla de símbolos. Todos los casos están en `prueba_errores.txt` y, por separado, en `pruebas_lexicas/`.
 
 ## Tabla de símbolos
 
@@ -184,7 +184,7 @@ La gramática completa (55 reglas, notación BNF) está en `GLC.md` y en `Especi
 - **Salida:** cada regla reconocida se muestra con su número, en el orden en que el parser la reduce (de abajo hacia arriba), y con la línea del código.
 - **Declaraciones:** `[a, b, c] := [INT, FLOAT, STRING]`. La gramática obliga a que haya tantos tipos como variables; el tipo de cada una se guarda en la tabla de símbolos.
 - **WRITE:** solo admite una constante o una variable.
-- **Errores:** si hay errores léxicos no se hace el análisis sintáctico. El primer error sintáctico corta la compilación.
+- **Errores:** el primer error corta la compilación. Si es léxico, no se hace el análisis sintáctico.
 
 Ejemplo de salida:
 
@@ -212,7 +212,7 @@ Precio 3: 79.4 - 79.4*27/100 = 57.96
 Precio 4: 10 - 10*27/100 = 7.3
 ```
 
-- El porcentaje puede ser una constante entera o real y debe estar entre 0 y 100; si no, se informa un **error semántico** y el análisis sigue.
+- El porcentaje puede ser una constante entera o real y debe estar entre 0 y 100; si no, se informa un **error semántico** y se corta la compilación.
 - La lista de precios no puede estar vacía: `APLICARDESCUENTO(50, [])` da **error sintáctico** con el mensaje "lista vacía en APLICARDESCUENTO".
 - Los precios finales se muestran con hasta dos decimales.
 
@@ -221,7 +221,8 @@ Precio 4: 10 - 10*27/100 = 7.3
 | Archivo | Qué prueba |
 | --- | --- |
 | `prueba.txt` | Programa completo y correcto, con todos los usos de APLICARDESCUENTO |
-| `prueba_errores.txt` | Errores léxicos (no llega al análisis sintáctico) |
+| `prueba_errores.txt` | Errores léxicos: corta en el primero |
+| `pruebas_lexicas/` | Un archivo por cada error léxico |
 | `pruebas_sintacticas/error_lista_vacia.txt` | `APLICARDESCUENTO(50, [])` |
 | `pruebas_sintacticas/error_porcentaje_fuera_de_rango.txt` | Porcentaje mayor a 100 (error semántico) |
 | `pruebas_sintacticas/error_declaracion_menos_tipos.txt` | Más variables que tipos |

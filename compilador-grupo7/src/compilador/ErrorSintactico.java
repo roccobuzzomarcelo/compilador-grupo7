@@ -1,6 +1,6 @@
 package compilador;
 
-/** Primer error sintáctico: corta la compilación. */
+/** Primer error del análisis sintáctico o de sus acciones semánticas: corta la compilación. */
 public class ErrorSintactico extends Exception {
 
     public final int linea;

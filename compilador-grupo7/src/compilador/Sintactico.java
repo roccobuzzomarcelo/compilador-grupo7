@@ -291,7 +291,6 @@ public class Sintactico extends java_cup.runtime.lr_parser {
     /** Reglas reconocidas, resultados y errores, en el orden en que ocurren. */
     public final List<Mensaje> mensajes = new ArrayList<Mensaje>();
     public int cantidadReglas = 0;
-    public int erroresSemanticos = 0;
 
     private TablaSimbolos tabla;
 
@@ -308,9 +307,11 @@ public class Sintactico extends java_cup.runtime.lr_parser {
         mensajes.add(new Mensaje(Mensaje.RESULTADO, linea, texto));
     }
 
-    void errorSemantico(int linea, String texto) {
-        erroresSemanticos++;
-        mensajes.add(new Mensaje(Mensaje.ERROR, linea, "ERROR SEMÁNTICO: " + texto));
+    /* Un error semántico también corta la compilación */
+    void errorSemantico(int linea, String texto) throws ErrorSintactico {
+        String mensaje = "ERROR SEMÁNTICO: " + texto;
+        mensajes.add(new Mensaje(Mensaje.ERROR, linea, mensaje));
+        throw new ErrorSintactico(linea, mensaje);
     }
 
     /* ---------------------- Acciones semánticas ---------------------- */
@@ -326,12 +327,11 @@ public class Sintactico extends java_cup.runtime.lr_parser {
     }
 
     /* Regla 49: valida el porcentaje y muestra cada precio con el descuento aplicado. */
-    void aplicarDescuento(int linea, String porcentaje, List<String> precios) {
+    void aplicarDescuento(int linea, String porcentaje, List<String> precios) throws ErrorSintactico {
         BigDecimal pct = new BigDecimal(normalizar(porcentaje));
         if (pct.compareTo(BigDecimal.ZERO) < 0 || pct.compareTo(new BigDecimal(100)) > 0) {
             errorSemantico(linea, "el porcentaje de descuento debe estar entre 0 y 100 (se recibió "
                     + porcentaje + ")");
-            return;
         }
         BigDecimal cien = new BigDecimal(100);
         for (int i = 0; i < precios.size(); i++) {
