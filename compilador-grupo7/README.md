@@ -189,11 +189,11 @@ La gramática completa (55 reglas, notación BNF) está en `GLC.md` y en `Especi
 Ejemplo de salida:
 
 ```txt
-Línea 59   Regla 50: <porcentaje> ::= CTE_E
-Línea 59   Regla 54: <precio> ::= CTE_E
-Línea 59   Regla 53: <lista_precios> ::= <precio>
+Línea 64   Regla 50: <porcentaje> ::= CTE_E
+Línea 64   Regla 54: <precio> ::= CTE_E
+Línea 64   Regla 53: <lista_precios> ::= <precio>
 ...
-Línea 59   Regla 49: <aplicar_descuento> ::= APLICARDESCUENTO PAREN_IZQ <porcentaje> COMA CORCHETE_IZQ <lista_precios> CORCHETE_DER PAREN_DER
+Línea 64   Regla 49: <aplicar_descuento> ::= APLICARDESCUENTO PAREN_IZQ <porcentaje> COMA CORCHETE_IZQ <lista_precios> CORCHETE_DER PAREN_DER
            Precio 1: 500 - 500*27/100 = 365
 ```
 
